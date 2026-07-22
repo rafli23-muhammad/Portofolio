@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html class="scroll-smooth" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Muhammad Rafli, S.Kom | Web Developer & UI/UX Designer</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.161.0/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#004a87",
+                        secondary: "#00677d",
+                        accent: "#00a3c4",
+                        background: "#fafbfc",
+                        surface: "#ffffff",
+                        "on-surface": "#191c1e",
+                        "on-surface-variant": "#424750",
+                        "outline-variant": "#e0e3e5",
+                        outline: "#727781"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        lg: "0.75rem",
+                        xl: "1rem",
+                        "2xl": "1.5rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        gutter: "1.5rem",
+                        "section-gap": "6rem",
+                        "stack-sm": "0.5rem",
+                        "stack-md": "1rem",
+                        "container-max": "1200px",
+                        "stack-lg": "2rem",
+                        "margin-mobile": "1rem"
+                    },
+                    fontFamily: {
+                        headline: ["Hanken Grotesk", "sans-serif"],
+                        body: ["Inter", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Hanken Grotesk', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .skill-card:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 103, 125, 0.1);
+            transform: translateY(-4px);
+        }
+        .scroll-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .scroll-pop {
+            transform: translateY(40px) scale(0.95);
+            filter: blur(4px);
+            transition:
+                opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.8s ease;
+        }
+        .scroll-pop-left {
+            transform: translateX(-40px);
+            filter: blur(4px);
+            transition:
+                opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.8s ease;
+        }
+        .scroll-pop-right {
+            transform: translateX(40px);
+            filter: blur(4px);
+            transition:
+                opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.8s ease;
+        }
+        .scroll-pop-up {
+            transform: translateY(30px);
+            filter: blur(2px);
+            transition:
+                opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.7s ease;
+        }
+        .scroll-show {
+            opacity: 1 !important;
+            transform: translate(0, 0) scale(1) !important;
+            filter: blur(0) !important;
+            pointer-events: auto;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        #three-canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        section {
+            position: relative;
+            z-index: 10;
+        }
+        #mobile-menu {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #mobile-menu.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-12px);
+        }
+        #mobile-menu:not(.hidden) {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased selection:bg-primary/15">
+    <div id="three-canvas-container"></div>
+
+    <!-- Navigation Header -->
+    <header class="fixed top-0 w-full z-50 bg-background/60 backdrop-blur-md border-b border-outline-variant/30 px-gutter h-16 flex items-center justify-center transition-all duration-300">
+        <div class="max-w-container-max w-full flex justify-between items-center">
+            <a href="#home" class="text-headline-md font-extrabold text-primary tracking-tight">MR<span class="text-secondary">.</span></a>
+
+            <nav class="hidden md:flex items-center gap-6">
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-primary hover:text-secondary transition-colors" href="#home">Home</a>
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-on-surface-variant hover:text-primary transition-colors" href="#about">About</a>
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-on-surface-variant hover:text-primary transition-colors" href="#projects">Projects</a>
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-on-surface-variant hover:text-primary transition-colors" href="#certifications">Certifications</a>
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-on-surface-variant hover:text-primary transition-colors" href="#skills">Skills</a>
+                <a class="text-xs lg:text-sm font-semibold tracking-wide text-on-surface-variant hover:text-primary transition-colors" href="#contact">Contact</a>
+            </nav>
+
+            <button id="menu-toggle" class="md:hidden p-2 text-primary focus:outline-none" aria-label="Toggle menu" aria-expanded="false">
+                <span class="material-symbols-outlined text-2xl">menu</span>
+            </button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <nav id="mobile-menu" class="hidden md:hidden absolute top-16 left-0 w-full bg-background/95 backdrop-blur-lg border-b border-outline-variant/30 px-gutter py-6 flex flex-col gap-4 shadow-xl">
+            <a class="text-base font-semibold text-primary" href="#home">Home</a>
+            <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors" href="#about">About</a>
+            <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors" href="#projects">Projects</a>
+            <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors" href="#certifications">Certifications</a>
+            <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors" href="#skills">Skills</a>
+            <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors" href="#contact">Contact</a>
+        </nav>
+    </header>
+
+    <main class="pt-16">
+        <!-- Hero Section -->
+        <section class="scroll-section min-h-[calc(100vh-4rem)] flex items-center justify-center px-gutter py-12" id="home">
+            <div class="max-w-container-max w-full grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+                <!-- Text Area -->
+                <div class="md:col-span-7 space-y-6">
+                    <div class="scroll-item scroll-hidden scroll-pop" data-delay="0">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
+                            <span class="material-symbols-outlined text-sm">school</span>
+                            <span class="text-xs font-semibold tracking-wider uppercase font-mono">Information Systems Graduate</span>
+                        </div>
+                    </div>
+                    
+                    <h1 class="scroll-item scroll-hidden scroll-pop-up text-4xl md:text-5xl lg:text-6xl font-extrabold text-primary leading-tight" data-delay="1">
+                        Muhammad Rafli, <span class="text-secondary">S.Kom.</span>
+                    </h1>
+                    
+                    <h2 class="scroll-item scroll-hidden scroll-pop-up text-xl md:text-2xl font-bold text-on-surface-variant" data-delay="2">
+                        Web Developer &amp; UI/UX Designer
+                    </h2>
+                    
+                    <p class="scroll-item scroll-hidden scroll-pop-up text-base md:text-lg text-on-surface-variant leading-relaxed max-w-2xl" data-delay="3">
+                        A result-oriented Information Systems graduate specializing in Full-Stack Web Development and UI/UX Design. Passionate about engineering seamless, user-centric web applications and designing intuitive digital user journeys. Ready to leverage my expertise in database management, coding, and interface design to build high-impact solutions.
+                    </p>
+                    
+                    <div class="scroll-item scroll-hidden scroll-pop-up flex flex-wrap gap-4 pt-4" data-delay="4">
+                        <a href="assets/cv.pdf" download class="bg-primary text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2 shadow-lg hover:bg-primary/95 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5">
+                            <span class="material-symbols-outlined">download</span>
+                            Download CV
+                        </a>
+                        <a class="border border-primary/30 text-primary px-6 py-3 rounded-lg font-semibold flex items-center gap-2 bg-white/40 backdrop-blur-sm hover:bg-primary/5 transition-all duration-300 transform hover:-translate-y-0.5" href="#contact">
+                            <span class="material-symbols-outlined">mail</span>
+                            Contact Me
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Image Area -->
+                <div class="md:col-span-5 scroll-item scroll-hidden scroll-pop-right relative flex justify-center" data-delay="3">
+                    <div class="relative w-72 h-96 md:w-80 md:h-[400px] lg:w-96 lg:h-[480px]">
+                        <!-- Glow effect backplate -->
+                        <div class="absolute -inset-4 bg-gradient-to-tr from-primary/10 to-secondary/15 rounded-3xl blur-2xl opacity-80"></div>
+                        
+                        <!-- Main Card -->
+                        <div class="absolute inset-0 rounded-2xl overflow-hidden glass-card shadow-2xl border border-outline-variant/40 p-3 flex flex-col">
+                            <div class="w-full h-full rounded-xl overflow-hidden bg-slate-100 border border-outline-variant/20">
+                                <img alt="Muhammad Rafli Portrait" class="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700" src="assets/profile.png"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section class="scroll-section py-section-gap px-gutter" id="about">
+            <div class="max-w-container-max mx-auto">
+                <div class="scroll-item scroll-hidden scroll-pop-up mb-12 text-center" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-3">About Me</h2>
+                    <div class="h-1.5 w-20 bg-secondary mx-auto rounded-full"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    <!-- Bio Card -->
+                    <div class="lg:col-span-7 scroll-item scroll-hidden scroll-pop-left" data-delay="1">
+                        <div class="glass-card p-8 rounded-2xl shadow-lg border border-outline-variant/40 h-full flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold text-primary mb-4 flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-secondary">person</span> Professional Profile
+                                </h3>
+                                <p class="text-on-surface-variant leading-relaxed mb-6">
+                                    Holding a Bachelor of Information Systems (S.Kom), I bring a multidisciplinary skill set that bridges the gap between software development and visual user experience design. I focus on constructing robust backends, crafting aesthetic frontends, and designing wireframes that resolve real-world user pain points.
+                                </p>
+                                <p class="text-on-surface-variant leading-relaxed mb-6">
+                                    I enjoy translating complex business logic and database queries into functional systems. Always staying updated with modern tech stacks, I look forward to working in agile environments to develop scalable web applications and mobile prototypes.
+                                </p>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-outline-variant/40">
+                                <div class="p-3 bg-primary/5 rounded-xl text-center">
+                                    <h4 class="font-extrabold text-primary text-xl">S.Kom.</h4>
+                                    <p class="text-xs font-semibold text-on-surface-variant uppercase mt-1">Bachelor Degree</p>
+                                </div>
+                                <div class="p-3 bg-secondary/5 rounded-xl text-center">
+                                    <h4 class="font-extrabold text-secondary text-xl">SQL &amp; RDBMS</h4>
+                                    <p class="text-xs font-semibold text-on-surface-variant uppercase mt-1">Database Specialist</p>
+                                </div>
+                                <div class="p-3 bg-accent/5 rounded-xl text-center">
+                                    <h4 class="font-extrabold text-accent text-xl">Full-Stack</h4>
+                                    <p class="text-xs font-semibold text-on-surface-variant uppercase mt-1">Web &amp; UI/UX Focus</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Info Box -->
+                    <div class="lg:col-span-5 scroll-item scroll-hidden scroll-pop-right" data-delay="2">
+                        <div class="bg-gradient-to-br from-primary to-secondary p-8 rounded-2xl text-white shadow-lg h-full flex flex-col justify-between relative overflow-hidden">
+                            <!-- Background decoration -->
+                            <span class="absolute -right-8 -bottom-8 material-symbols-outlined text-white/5 text-[180px] pointer-events-none">analytics</span>
+                            
+                            <div class="relative z-10 space-y-6">
+                                <h3 class="text-2xl font-bold mb-4">Contact Information</h3>
+                                <ul class="space-y-4">
+                                    <li class="flex items-center gap-4">
+                                        <div class="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center border border-white/20">
+                                            <span class="material-symbols-outlined">mail</span>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs opacity-75 font-mono">EMAIL</p>
+                                            <a href="mailto:muhraf7767@gmail.com" class="font-semibold hover:underline">muhraf7767@gmail.com</a>
+                                        </div>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <div class="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center border border-white/20">
+                                            <span class="material-symbols-outlined">call</span>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs opacity-75 font-mono">PHONE / WHATSAPP</p>
+                                            <a href="https://wa.me/6285198651428" class="font-semibold hover:underline">+62 851-9865-1428</a>
+                                        </div>
+                                    </li>
+                                    <li class="flex items-center gap-4">
+                                        <div class="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center border border-white/20">
+                                            <span class="material-symbols-outlined">location_on</span>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs opacity-75 font-mono">LOCATION</p>
+                                            <p class="font-semibold">Depok, West Java, Indonesia</p>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <div class="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between">
+                                <span class="text-xs opacity-85 uppercase font-semibold">Available for full-time opportunities</span>
+                                <span class="flex h-3 w-3 relative">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section -->
+        <section class="scroll-section py-section-gap px-gutter bg-slate-50/50" id="projects">
+            <div class="max-w-container-max mx-auto">
+                <div class="scroll-item scroll-hidden scroll-pop-up mb-12 text-center" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-3">Portfolio Projects</h2>
+                    <div class="h-1.5 w-20 bg-secondary mx-auto rounded-full"></div>
+                </div>
+
+                <div class="space-y-16 max-w-5xl mx-auto">
+                    <!-- Project 1: Smart Finance -->
+                    <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="1">
+                        <!-- Project Showcase Images Slider -->
+                        <div class="lg:col-span-6 relative bg-slate-900 flex flex-col justify-between overflow-hidden group min-h-[300px] lg:min-h-[420px]">
+                            <!-- Main active image container -->
+                            <div class="absolute inset-0 w-full h-full transition-all duration-500 flex items-center justify-center p-4">
+                                <img id="smart-finance-img" alt="Smart Finance Mockup" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="assets/smart-finance-dashboard.png"/>
+                            </div>
+                            
+                            <!-- Semi-transparent overlay with image details -->
+                            <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                                <p id="smart-finance-title" class="text-white text-xs font-semibold">Financial Management Dashboard</p>
+                                <div class="flex gap-2">
+                                    <button onclick="toggleProjectSlider('smart-finance', 0)" class="smart-finance-dot w-2.5 h-2.5 rounded-full bg-white transition-all" aria-label="Slide 1"></button>
+                                    <button onclick="toggleProjectSlider('smart-finance', 1)" class="smart-finance-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all" aria-label="Slide 2"></button>
+                                </div>
+                            </div>
+                            
+                            <!-- Next/Prev floating arrows -->
+                            <button onclick="slideProjectNext('smart-finance')" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Next image">
+                                <span class="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                            <button onclick="slideProjectPrev('smart-finance')" class="absolute left-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Previous image">
+                                <span class="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                        </div>
+
+                        <!-- Project Information Details -->
+                        <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-[#5048E5]/10 text-[#5048E5] text-xs font-bold font-mono">UI/UX Design</span>
+                                    <span class="px-3 py-1 rounded-full bg-[#00677d]/10 text-[#00677d] text-xs font-bold font-mono">Android Studio</span>
+                                </div>
+                                <h3 class="text-2xl font-extrabold text-primary">Smart Finance - Student Expense Tracker</h3>
+                                <p class="text-sm text-on-surface-variant leading-relaxed">
+                                    Designed and prototyped a comprehensive personal finance tracking system for university students. It simplifies tracking income, automatically classifies monthly expenses, helps plan micro-savings goals, and enforces strict monthly budgeting limits.
+                                </p>
+                                
+                                <div class="space-y-3 pt-2">
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">donut_large</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Interactive Financial Analytics</h4>
+                                            <p class="text-xs text-on-surface-variant">Includes 6-month budget line trends and structured doughnut charts highlighting category-wise expense allocations.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">account_balance_wallet</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Live Allocation Tracker</h4>
+                                            <p class="text-xs text-on-surface-variant">Features dynamic progress bars highlighting active allocations for Monthly Budgets (74%), Savings (65%), and Investments (40%).</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-outline-variant/40 space-y-4">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">UI/UX (Figma)</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Android Studio</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Wireframing</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Prototyping</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <a href="https://www.figma.com/design/gwHN3Az8vyLGHb7IJOeX7Y/Smart-Finance?node-id=0-1&p=f" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#5048E5] text-white px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-[#433cc8] shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">open_in_new</span>
+                                        View Figma Design
+                                    </a>
+                                    <button onclick="openLightbox('smart-finance', activeSlides['smart-finance'])" class="flex-1 border border-primary/30 text-primary px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 bg-white hover:bg-primary/5 transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                        Zoom Mockup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 2: Glicatch Sales Dashboard -->
+                    <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="2">
+                        <!-- Project Information Details (Left-aligned on Desktop) -->
+                        <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6 order-2 lg:order-1">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold font-mono">UI/UX Design</span>
+                                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">POS &amp; Retail Analytics</span>
+                                </div>
+                                <h3 class="text-2xl font-extrabold text-primary">Glicatch - Retail Sales Analysis Dashboard</h3>
+                                <p class="text-sm text-on-surface-variant leading-relaxed">
+                                    Designed a high-fidelity administration and Point of Sales (POS) analysis interface for Glicatch Retail. Displays key sales statistics, multi-channel sales performance, weekly trends, transaction distribution, and merchant logistics.
+                                </p>
+                                
+                                <div class="space-y-3 pt-2">
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">trending_up</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Real-time Performance Metrics</h4>
+                                            <p class="text-xs text-on-surface-variant">Tracks total revenue (Rp52,500,000, up 12%), transaction volumes (1,250), and items sold (3,420).</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">bar_chart</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Multi-channel Contribution Charts</h4>
+                                            <p class="text-xs text-on-surface-variant">Stacked bar charts comparing physical store checkout sales with Shopee marketplace e-commerce performance.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-outline-variant/40 space-y-4">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">UI/UX (Figma)</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Data Visualization</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Retail Dashboard</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <a href="https://www.figma.com/design/yT2ZssS3i2cfb2B8sQaDJq/Untitled?node-id=0-1&t=t6xdRc3OigAsZjF0-0" target="_blank" rel="noopener noreferrer" class="flex-1 bg-gradient-to-r from-pink-600 to-indigo-600 text-white px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:opacity-95 shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">open_in_new</span>
+                                        View Figma Design
+                                    </a>
+                                    <button onclick="openLightbox('glicatch', 0)" class="flex-1 border border-primary/30 text-primary px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 bg-white hover:bg-primary/5 transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                        Zoom Mockup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Project Mockup Image Showcase (Right-aligned on Desktop) -->
+                        <div class="lg:col-span-6 relative bg-slate-900 flex items-center justify-center overflow-hidden min-h-[300px] lg:min-h-[420px] order-1 lg:order-2">
+                            <div class="absolute inset-0 w-full h-full p-4 flex items-center justify-center">
+                                <img id="glicatch-img" alt="Glicatch POS Mockup" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="assets/glicatch-dashboard.png"/>
+                            </div>
+                            <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                                <p id="glicatch-title" class="text-white text-xs font-semibold">Glicatch POS Sales Analytics Dashboard</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 3: Rumah Literasi -->
+                    <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="3">
+                        <!-- Project Showcase Images Slider -->
+                        <div class="lg:col-span-6 relative bg-slate-900 flex flex-col justify-between overflow-hidden group min-h-[300px] lg:min-h-[420px]">
+                            <!-- Main active image container -->
+                            <div class="absolute inset-0 w-full h-full transition-all duration-500 flex items-center justify-center p-4">
+                                <img id="rumah-literasi-img" alt="Rumah Literasi Mockup" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="assets/rumah-literasi-dashboard.png"/>
+                            </div>
+                            
+                            <!-- Semi-transparent overlay with image details -->
+                            <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                                <p id="rumah-literasi-title" class="text-white text-xs font-semibold">Rumah Literasi Admin Dashboard</p>
+                                <div class="flex gap-2">
+                                    <button onclick="toggleProjectSlider('rumah-literasi', 0)" class="rumah-literasi-dot w-2.5 h-2.5 rounded-full bg-white transition-all" aria-label="Slide 1"></button>
+                                    <button onclick="toggleProjectSlider('rumah-literasi', 1)" class="rumah-literasi-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all" aria-label="Slide 2"></button>
+                                </div>
+                            </div>
+                            
+                            <!-- Next/Prev floating arrows -->
+                            <button onclick="slideProjectNext('rumah-literasi')" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Next image">
+                                <span class="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                            <button onclick="slideProjectPrev('rumah-literasi')" class="absolute left-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Previous image">
+                                <span class="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                        </div>
+
+                        <!-- Project Information Details -->
+                        <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-700 text-xs font-bold font-mono font-mono">UI/UX Design</span>
+                                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-mono font-mono">Social Impact Platform</span>
+                                </div>
+                                <h3 class="text-2xl font-extrabold text-primary">Rumah Literasi - Donation &amp; Community Event Portal</h3>
+                                <p class="text-sm text-on-surface-variant leading-relaxed">
+                                    Designed a unified back-office administration system for the non-profit platform "Rumah Literasi". Streamlines the cataloging and tracking of community book donations, digital fundraising receipts, payment channel configurations, and community literature workshops.
+                                </p>
+                                
+                                <div class="space-y-3 pt-2">
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">volunteer_activism</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Social Donation Auditing</h4>
+                                            <p class="text-xs text-on-surface-variant">Monitors incoming community book parcels, validates delivery logistics, and logs financial donations transparently.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">admin_panel_settings</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Comprehensive System Configurations</h4>
+                                            <p class="text-xs text-on-surface-variant">Complete controls for managing member permissions, bookstore merchant partners, transaction logs, and payment gateways.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-outline-variant/40 space-y-4">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">UI/UX (Figma)</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Web App Design</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Prototyping</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <a href="https://www.figma.com/design/CD3ekdv7Cku9e6p8mypa7S/Rumah-Literasi?node-id=0-1&p=f&t=vcp5HCQlsevvTl7b-0" target="_blank" rel="noopener noreferrer" class="flex-1 bg-teal-600 text-white px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-teal-700 shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">open_in_new</span>
+                                        View Figma Design
+                                    </a>
+                                    <button onclick="openLightbox('rumah-literasi', activeSlides['rumah-literasi'])" class="flex-1 border border-primary/30 text-primary px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 bg-white hover:bg-primary/5 transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                        Zoom Mockup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 4: MY LIXIR -->
+                    <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="4">
+                        <!-- Project Information Details (Left-aligned on Desktop) -->
+                        <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6 order-2 lg:order-1">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold font-mono">UI/UX Design</span>
+                                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">Mobile App (E-Commerce)</span>
+                                </div>
+                                <h3 class="text-2xl font-extrabold text-primary">MY LIXIR - Fragrance E-Commerce Application</h3>
+                                <p class="text-sm text-on-surface-variant leading-relaxed">
+                                    Designed a premium mobile e-commerce interface for fragrance retail store "MY LIXIR". Employs human-computer interaction (HCI) practices to deliver frictionless perfume exploration, proximity-based store branch selection, promotional coupon redemption, and a simplified checkout funnel.
+                                </p>
+                                
+                                <div class="space-y-3 pt-2">
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">near_me</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Geographic Branch Selection</h4>
+                                            <p class="text-xs text-on-surface-variant">Displays active delivery distances to the nearest store branches in real-time (e.g., Central Jakarta Branch 0.5 km) to reduce delivery times.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">sell</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">New User Discount Vouchers</h4>
+                                            <p class="text-xs text-on-surface-variant">Engaging coupon centers displaying dynamic new member discounts (Rp20,000 off) to drive higher initial purchase rates.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-outline-variant/40 space-y-4">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">UI/UX (Figma)</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Mobile Design</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">HCI / IMK</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <a href="https://www.figma.com/design/67E0xZruAOTP4WhpgiIdUy/IMK?node-id=188-460&p=f&t=ZrkNpkk2ZDyyG3N1-0" target="_blank" rel="noopener noreferrer" class="flex-1 bg-amber-600 text-white px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-amber-700 shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">open_in_new</span>
+                                        View Figma Design
+                                    </a>
+                                    <button onclick="openLightbox('mylixir', activeSlides['mylixir'])" class="flex-1 border border-primary/30 text-primary px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 bg-white hover:bg-primary/5 transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                        Zoom Mockup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Project Mockup Image Showcase (Right-aligned on Desktop) -->
+                        <div class="lg:col-span-6 relative bg-slate-900 flex flex-col justify-between overflow-hidden group min-h-[300px] lg:min-h-[420px] order-1 lg:order-2">
+                            <!-- Main active image container -->
+                            <div class="absolute inset-0 w-full h-full transition-all duration-500 flex items-center justify-center p-4">
+                                <img id="mylixir-img" alt="MY LIXIR Mockup" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="assets/mylixir-dashboard.png"/>
+                            </div>
+                            
+                            <!-- Semi-transparent overlay with image details -->
+                            <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                                <p id="mylixir-title" class="text-white text-xs font-semibold">MY LIXIR Mobile Mockup</p>
+                                <div class="flex gap-2">
+                                    <button onclick="toggleProjectSlider('mylixir', 0)" class="mylixir-dot w-2.5 h-2.5 rounded-full bg-white transition-all" aria-label="Slide 1"></button>
+                                    <button onclick="toggleProjectSlider('mylixir', 1)" class="mylixir-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all" aria-label="Slide 2"></button>
+                                </div>
+                            </div>
+                            
+                            <!-- Next/Prev floating arrows -->
+                            <button onclick="slideProjectNext('mylixir')" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Next image">
+                                <span class="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                            <button onclick="slideProjectPrev('mylixir')" class="absolute left-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Previous image">
+                                <span class="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project 5: Kasir Apotek -->
+                    <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="5">
+                        <!-- Project Showcase Images Slider -->
+                        <div class="lg:col-span-6 relative bg-slate-900 flex flex-col justify-between overflow-hidden group min-h-[300px] lg:min-h-[420px]">
+                            <!-- Main active image container -->
+                            <div class="absolute inset-0 w-full h-full transition-all duration-500 flex items-center justify-center p-4">
+                                <img id="kasirapotek-img" alt="Pharmacy POS Mockup" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="assets/apotek-dashboard.png"/>
+                            </div>
+                            
+                            <!-- Semi-transparent overlay with image details -->
+                            <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                                <p id="kasirapotek-title" class="text-white text-xs font-semibold">Owner Dashboard with Revenue Analytics</p>
+                                <div class="flex gap-2">
+                                    <button onclick="toggleProjectSlider('kasirapotek', 0)" class="kasirapotek-dot w-2.5 h-2.5 rounded-full bg-white transition-all" aria-label="Slide 1"></button>
+                                    <button onclick="toggleProjectSlider('kasirapotek', 1)" class="kasirapotek-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all" aria-label="Slide 2"></button>
+                                    <button onclick="toggleProjectSlider('kasirapotek', 2)" class="kasirapotek-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all" aria-label="Slide 3"></button>
+                                </div>
+                            </div>
+                            
+                            <!-- Next/Prev floating arrows -->
+                            <button onclick="slideProjectNext('kasirapotek')" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Next image">
+                                <span class="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                            <button onclick="slideProjectPrev('kasirapotek')" class="absolute left-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Previous image">
+                                <span class="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                        </div>
+
+                        <!-- Project Information Details -->
+                        <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold font-mono">Web Development</span>
+                                    <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">Laravel &amp; MySQL</span>
+                                </div>
+                                <h3 class="text-2xl font-extrabold text-primary">Apotek Cashier &amp; Inventory System</h3>
+                                <p class="text-sm text-on-surface-variant leading-relaxed">
+                                    A full-stack pharmacy administration, Point of Sales (POS), and database inventory management application built with Laravel. Enables store owners to track sales metrics, cashier personnel to process dynamic billing transactions, and manages automatic medicine stock and expiration warnings.
+                                </p>
+                                
+                                <div class="space-y-3 pt-2">
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">point_of_sale</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Dynamic POS Checkout Grid</h4>
+                                            <p class="text-xs text-on-surface-variant">Includes category filters, tax and discount computation, custom cash payment denominator shortcuts, change calculators, and automated receipt printing.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">inventory_2</span>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-primary">Inventory &amp; Expiration Warnings</h4>
+                                            <p class="text-xs text-on-surface-variant">Automatically counts active drug units and alerts administration of expired or near-expiration products (under 30 days) to protect safety guidelines.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-outline-variant/40 space-y-4">
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Laravel MVC</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">MySQL Database</span>
+                                    <span class="px-2.5 py-1 bg-slate-100 rounded text-xs font-semibold text-primary font-mono">Point of Sale</span>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                                    <a href="https://github.com/rafli23-muhammad/kasirapotek" target="_blank" rel="noopener noreferrer" class="flex-1 bg-emerald-600 text-white px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-emerald-700 shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">code</span>
+                                        View Github Repo
+                                    </a>
+                                    <button onclick="openLightbox('kasirapotek', activeSlides['kasirapotek'])" class="flex-1 border border-primary/30 text-primary px-5 py-3 rounded-lg font-bold flex items-center justify-center gap-2 bg-white hover:bg-primary/5 transition-all duration-300 text-sm">
+                                        <span class="material-symbols-outlined text-lg">zoom_in</span>
+                                        Zoom Mockup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Certifications & Training Section -->
+        <section class="scroll-section py-section-gap px-gutter" id="certifications">
+            <div class="max-w-container-max mx-auto">
+                <div class="scroll-item scroll-hidden scroll-pop-up mb-12 text-center" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-3">Certifications &amp; Training</h2>
+                    <div class="h-1.5 w-20 bg-secondary mx-auto rounded-full"></div>
+                </div>
+
+                <div class="scroll-item scroll-hidden scroll-pop max-w-3xl mx-auto" data-delay="1">
+                    <div class="glass-card p-6 md:p-8 rounded-2xl shadow-lg border border-outline-variant/40 h-full flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-start gap-4">
+                                <div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-secondary/10 text-secondary text-xs font-bold font-mono">Jul 2023 – Aug 2023</span>
+                                    <h3 class="text-xl font-bold text-secondary mt-2">Relational Database Systems Specialist</h3>
+                                    <p class="text-sm font-semibold text-on-surface-variant">G2 Academy</p>
+                                </div>
+                                <span class="material-symbols-outlined text-3xl text-secondary">model_training</span>
+                            </div>
+                            
+                            <ul class="space-y-2.5 pt-2">
+                                <li class="flex items-start gap-2 text-sm text-on-surface-variant">
+                                    <span class="text-secondary font-bold">•</span>
+                                    <span>Designed structured relational database schemas for complex data ecosystems.</span>
+                                </li>
+                                <li class="flex items-start gap-2 text-sm text-on-surface-variant">
+                                    <span class="text-secondary font-bold">•</span>
+                                    <span>Wrote, tested, and optimized advanced SQL queries (nested queries, joins, indexes) for data retrieval.</span>
+                                </li>
+                                <li class="flex items-start gap-2 text-sm text-on-surface-variant">
+                                    <span class="text-secondary font-bold">•</span>
+                                    <span>Documented database architectures and Entity-Relationship Diagrams (ERD) for engineering teams.</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-outline-variant/30 flex justify-between items-center text-xs font-semibold text-on-surface-variant">
+                            <span>Credential:</span>
+                            <span class="text-secondary font-semibold">Intensive Program Certificate</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technology Stack Section -->
+        <section class="scroll-section py-section-gap px-gutter bg-slate-50/50" id="tech-stack">
+            <div class="max-w-container-max mx-auto">
+                <div class="scroll-item scroll-hidden scroll-pop-up mb-16 text-center" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-3">Technology Stack</h2>
+                    <p class="text-base text-on-surface-variant">The languages, frameworks, and design tools I leverage to construct applications.</p>
+                </div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 max-w-5xl mx-auto">
+                    <!-- Laravel -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="1">
+                        <span class="material-symbols-outlined text-4xl text-error">dynamic_form</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">Laravel</span>
+                    </div>
+                    <!-- PHP -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="2">
+                        <span class="material-symbols-outlined text-4xl text-secondary">php</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">PHP</span>
+                    </div>
+                    <!-- MySQL -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="3">
+                        <span class="material-symbols-outlined text-4xl text-primary">database</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">MySQL</span>
+                    </div>
+                    <!-- HTML/CSS -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="4">
+                        <span class="material-symbols-outlined text-4xl text-blue-500">html</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">HTML/CSS</span>
+                    </div>
+                    <!-- JavaScript -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="5">
+                        <span class="material-symbols-outlined text-4xl text-yellow-500">javascript</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">JavaScript</span>
+                    </div>
+                    <!-- Figma -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="6">
+                        <span class="material-symbols-outlined text-4xl text-purple-500">draw</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">Figma</span>
+                    </div>
+                    <!-- Git -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="7">
+                        <span class="material-symbols-outlined text-4xl text-orange-600">commit</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">Git</span>
+                    </div>
+                    <!-- Android Studio -->
+                    <div class="scroll-item scroll-hidden scroll-pop-zoom skill-card glass-card p-6 rounded-xl text-center flex flex-col items-center justify-center gap-3 border border-outline-variant/30 transition-all duration-300" data-delay="8">
+                        <span class="material-symbols-outlined text-4xl text-green-500">adb</span>
+                        <span class="text-xs font-bold text-primary tracking-wider uppercase font-mono mt-1">Android Studio</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Section -->
+        <section class="scroll-section py-section-gap px-gutter" id="skills">
+            <div class="max-w-container-max mx-auto">
+                <div class="scroll-item scroll-hidden scroll-pop-up mb-12 text-center" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-3">Skills &amp; Competencies</h2>
+                    <div class="h-1.5 w-20 bg-secondary mx-auto rounded-full"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                    <!-- Tech Skills -->
+                    <div class="scroll-item scroll-hidden scroll-pop-left" data-delay="1">
+                        <div class="glass-card p-6 rounded-2xl border border-outline-variant/40 shadow-md h-full">
+                            <h3 class="text-xl font-bold text-primary mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-secondary">computer</span> Development &amp; UI/UX
+                            </h3>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Full-Stack Development</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">UI/UX Design</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">SQL &amp; DBMS</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Git/Version Control</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Responsive Web Design</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">API Integration</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Systems Skills -->
+                    <div class="scroll-item scroll-hidden scroll-pop" data-delay="2">
+                        <div class="glass-card p-6 rounded-2xl border border-outline-variant/40 shadow-md h-full">
+                            <h3 class="text-xl font-bold text-primary mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-secondary">table_chart</span> Analytical &amp; Systems
+                            </h3>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">System Analysis</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Data Analytics</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Wireframing &amp; Flowcharts</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Information Architecture</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Project Documentation</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Soft Skills -->
+                    <div class="scroll-item scroll-hidden scroll-pop-right" data-delay="3">
+                        <div class="glass-card p-6 rounded-2xl border border-outline-variant/40 shadow-md h-full">
+                            <h3 class="text-xl font-bold text-primary mb-4 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-secondary">groups</span> Core Competencies
+                            </h3>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Communication</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Problem Solving</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Team Collaboration</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Detail Oriented</span>
+                                <span class="px-3.5 py-1.5 bg-white/80 border border-outline-variant/40 rounded-lg text-xs font-semibold text-primary shadow-sm hover:scale-105 transition-transform">Adaptability</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section class="scroll-section py-section-gap px-gutter bg-slate-50/50" id="contact">
+            <div class="max-w-container-max mx-auto flex flex-col items-center">
+                <div class="scroll-item scroll-hidden scroll-pop-up text-center max-w-2xl mb-12" data-delay="0">
+                    <h2 class="text-3xl font-extrabold text-primary mb-4">Get In Touch</h2>
+                    <p class="text-base text-on-surface-variant leading-relaxed">
+                        Have an interesting project, job opportunity, or just want to connect? Drop a message below and I will get back to you shortly.
+                    </p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full items-stretch max-w-5xl">
+                    <!-- Contact Cards -->
+                    <div class="lg:col-span-5 space-y-6 flex flex-col justify-center">
+                        <a class="scroll-item scroll-hidden scroll-pop-left group glass-card flex items-center gap-6 p-6 rounded-2xl border border-outline-variant/40 hover:border-secondary transition-all duration-300" href="mailto:muhraf7767@gmail.com" data-delay="1">
+                            <div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                                <span class="material-symbols-outlined">mail</span>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-outline uppercase font-mono tracking-wider">Email</p>
+                                <p class="text-base font-bold text-primary group-hover:text-secondary transition-colors">muhraf7767@gmail.com</p>
+                            </div>
+                        </a>
+                        
+                        <a class="scroll-item scroll-hidden scroll-pop-left group glass-card flex items-center gap-6 p-6 rounded-2xl border border-outline-variant/40 hover:border-secondary transition-all duration-300" href="https://wa.me/6285198651428" target="_blank" rel="noopener noreferrer" data-delay="2">
+                            <div class="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-white transition-all">
+                                <span class="material-symbols-outlined">chat_bubble</span>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-outline uppercase font-mono tracking-wider">WhatsApp</p>
+                                <p class="text-base font-bold text-primary group-hover:text-secondary transition-colors">+62 851-9865-1428</p>
+                            </div>
+                        </a>
+
+                        <div class="scroll-item scroll-hidden scroll-pop-left glass-card flex items-center gap-6 p-6 rounded-2xl border border-outline-variant/40" data-delay="3">
+                            <div class="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
+                                <span class="material-symbols-outlined">pin_drop</span>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-outline uppercase font-mono tracking-wider">Location</p>
+                                <p class="text-base font-bold text-primary">Depok, Indonesia</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Form -->
+                    <div class="lg:col-span-7 scroll-item scroll-hidden scroll-pop-right" data-delay="2">
+                        <div class="glass-card p-8 rounded-2xl shadow-xl border border-outline-variant/40">
+                            <form id="contact-form" class="space-y-5" action="#" method="post">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold text-primary font-mono" for="name">FULL NAME</label>
+                                        <input id="name" name="name" class="w-full bg-white/60 border border-outline-variant/50 rounded-lg p-3 text-sm focus:ring-2 focus:ring-secondary/20 focus:border-secondary outline-none transition-all" placeholder="Your Name" type="text" required/>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="text-xs font-bold text-primary font-mono" for="email">EMAIL ADDRESS</label>
+                                        <input id="email" name="email" class="w-full bg-white/60 border border-outline-variant/50 rounded-lg p-3 text-sm focus:ring-2 focus:ring-secondary/20 focus:border-secondary outline-none transition-all" placeholder="email@domain.com" type="email" required/>
+                                    </div>
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-primary font-mono" for="message">YOUR MESSAGE</label>
+                                    <textarea id="message" name="message" class="w-full bg-white/60 border border-outline-variant/50 rounded-lg p-3 text-sm focus:ring-2 focus:ring-secondary/20 focus:border-secondary outline-none transition-all resize-none" placeholder="Write your message here..." rows="4" required></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-gradient-to-r from-primary to-secondary text-white py-3.5 rounded-lg font-bold flex items-center justify-center gap-2 hover:opacity-95 shadow-md hover:shadow-lg transition-all duration-300">
+                                    <span class="material-symbols-outlined text-lg">send</span>
+                                    Send Message
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="py-12 border-t border-outline-variant/30 px-gutter text-center bg-white/30 backdrop-blur-sm">
+            <div class="max-w-container-max mx-auto flex flex-col items-center gap-4">
+                <span class="text-sm font-bold uppercase tracking-wider text-primary font-mono font-mono">MUHAMMAD RAFLI, S.Kom.</span>
+                
+                <div class="flex gap-6 my-2 text-sm">
+                    <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="mailto:muhraf7767@gmail.com">Email</a>
+                    <span class="text-outline-variant">|</span>
+                    <a class="text-on-surface-variant hover:text-primary transition-colors font-medium" href="https://wa.me/6285198651428">WhatsApp</a>
+                </div>
+                
+                <div class="h-px w-20 bg-outline-variant/50"></div>
+                
+                <p class="text-xs text-on-surface-variant/70 font-mono">
+                    &copy; 2026 Muhammad Rafli. Crafted with precision &amp; Three.js.
+                </p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Lightbox Zoom Overlay -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-slate-950/90 z-[100] backdrop-blur-md hidden items-center justify-center p-4 transition-all duration-300 opacity-0">
+        <!-- Close overlay trigger -->
+        <div onclick="closeLightbox()" class="absolute inset-0 cursor-zoom-out"></div>
+        
+        <!-- Lightbox Content Card -->
+        <div class="relative max-w-5xl w-full max-h-[90vh] flex flex-col items-center z-10 scale-95 transition-all duration-300" id="lightbox-card">
+            <button onclick="closeLightbox()" class="absolute -top-12 right-0 text-white hover:text-red-400 bg-white/10 hover:bg-white/20 p-2 rounded-full border border-white/10 transition-all flex items-center justify-center" aria-label="Close lightbox">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+            
+            <img id="lightbox-img" alt="Zoom Mockup" class="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl border border-white/10" src="assets/smart-finance-dashboard.png"/>
+            
+            <p id="lightbox-caption" class="text-white/80 text-sm mt-4 text-center font-medium bg-slate-900/60 px-4 py-2 rounded-full border border-white/5">Financial Management Dashboard</p>
+            
+            <!-- Left/Right controls inside lightbox -->
+            <button id="lightbox-prev-btn" onclick="slideLightboxPrev()" class="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-12 h-12 rounded-full flex items-center justify-center border border-white/10 transition-all" aria-label="Previous">
+                <span class="material-symbols-outlined text-2xl">chevron_left</span>
+            </button>
+            <button id="lightbox-next-btn" onclick="slideLightboxNext()" class="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-12 h-12 rounded-full flex items-center justify-center border border-white/10 transition-all" aria-label="Next">
+                <span class="material-symbols-outlined text-2xl">chevron_right</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript block -->
+    <script>
+        // Image Carousel Slider state & project galleries configuration
+        const projectGallery = {
+            'smart-finance': [
+                {
+                    src: 'assets/smart-finance-dashboard.png',
+                    title: 'Financial Management Dashboard'
+                },
+                {
+                    src: 'assets/smart-finance-overview.png',
+                    title: 'Authentication & Home Screen Overview'
+                }
+            ],
+            'glicatch': [
+                {
+                    src: 'assets/glicatch-dashboard.png',
+                    title: 'Glicatch POS Sales Analytics Dashboard'
+                }
+            ],
+            'rumah-literasi': [
+                {
+                    src: 'assets/rumah-literasi-dashboard.png',
+                    title: 'Rumah Literasi Admin Dashboard'
+                },
+                {
+                    src: 'assets/rumah-literasi-overview.png',
+                    title: 'Figma Screen Canvas Board Overview'
+                }
+            ],
+            'mylixir': [
+                {
+                    src: 'assets/mylixir-dashboard.png',
+                    title: 'MY LIXIR Mobile Mockup'
+                },
+                {
+                    src: 'assets/mylixir-overview.png',
+                    title: 'User Journey Flowscreens Map'
+                }
+            ],
+            'kasirapotek': [
+                {
+                    src: 'assets/apotek-dashboard.png',
+                    title: 'Owner Dashboard with Revenue Analytics'
+                },
+                {
+                    src: 'assets/apotek-cashier.png',
+                    title: 'POS Billing Cashier Grid Interface'
+                },
+                {
+                    src: 'assets/apotek-login.png',
+                    title: 'Secure Cashier Dashboard Login'
+                }
+            ]
+        };
+        
+        let activeSlides = {
+            'smart-finance': 0,
+            'glicatch': 0,
+            'rumah-literasi': 0,
+            'mylixir': 0,
+            'kasirapotek': 0
+        };
+
+        function toggleProjectSlider(projectKey, index) {
+            const gallery = projectGallery[projectKey];
+            activeSlides[projectKey] = index;
+            
+            const img = document.getElementById(`${projectKey}-img`);
+            const title = document.getElementById(`${projectKey}-title`);
+            const dots = document.querySelectorAll(`.${projectKey}-dot`);
+
+            if (img) {
+                img.style.opacity = 0;
+                setTimeout(() => {
+                    img.src = gallery[index].src;
+                    if (title) title.textContent = gallery[index].title;
+                    img.style.opacity = 1;
+                }, 150);
+            }
+
+            if (dots.length > 0) {
+                dots.forEach((dot, dIdx) => {
+                    if (dIdx === index) {
+                        dot.className = `${projectKey}-dot w-2.5 h-2.5 rounded-full bg-white transition-all`;
+                    } else {
+                        dot.className = `${projectKey}-dot w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white transition-all`;
+                    }
+                });
+            }
+        }
+
+        function slideProjectNext(projectKey) {
+            const gallery = projectGallery[projectKey];
+            if (gallery.length <= 1) return;
+            const next = (activeSlides[projectKey] + 1) % gallery.length;
+            toggleProjectSlider(projectKey, next);
+        }
+
+        document.getElementById('smart-finance-img').addEventListener('click', () => {
+            openLightbox('smart-finance', activeSlides['smart-finance']);
+        });
+        document.getElementById('glicatch-img').addEventListener('click', () => {
+            openLightbox('glicatch', 0);
+        });
+        document.getElementById('rumah-literasi-img').addEventListener('click', () => {
+            openLightbox('rumah-literasi', activeSlides['rumah-literasi']);
+        });
+        document.getElementById('mylixir-img').addEventListener('click', () => {
+            openLightbox('mylixir', activeSlides['mylixir']);
+        });
+        document.getElementById('kasirapotek-img').addEventListener('click', () => {
+            openLightbox('kasirapotek', activeSlides['kasirapotek']);
+        });
+
+        function slideProjectPrev(projectKey) {
+            const gallery = projectGallery[projectKey];
+            if (gallery.length <= 1) return;
+            const prev = (activeSlides[projectKey] - 1 + gallery.length) % gallery.length;
+            toggleProjectSlider(projectKey, prev);
+        }
+
+        // Lightbox Modal state
+        let lightboxProjectKey = 'smart-finance';
+        let lightboxSlideIndex = 0;
+
+        function openLightbox(projectKey, index) {
+            lightboxProjectKey = projectKey;
+            lightboxSlideIndex = index;
+            
+            const modal = document.getElementById('lightbox-modal');
+            const card = document.getElementById('lightbox-card');
+            const img = document.getElementById('lightbox-img');
+            const caption = document.getElementById('lightbox-caption');
+            const prevBtn = document.getElementById('lightbox-prev-btn');
+            const nextBtn = document.getElementById('lightbox-next-btn');
+
+            const gallery = projectGallery[projectKey];
+            
+            if (modal && card && img && caption) {
+                img.src = gallery[index].src;
+                caption.textContent = gallery[index].title;
+
+                if (gallery.length <= 1) {
+                    if (prevBtn) prevBtn.classList.add('hidden');
+                    if (nextBtn) nextBtn.classList.add('hidden');
+                } else {
+                    if (prevBtn) prevBtn.classList.remove('hidden');
+                    if (nextBtn) nextBtn.classList.remove('hidden');
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modal.classList.add('opacity-100');
+                    card.classList.remove('scale-95');
+                    card.classList.add('scale-100');
+                }, 10);
+            }
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            const card = document.getElementById('lightbox-card');
+
+            if (modal && card) {
+                modal.classList.remove('opacity-100');
+                modal.classList.add('opacity-0');
+                card.classList.remove('scale-100');
+                card.classList.add('scale-95');
+
+                setTimeout(() => {
+                    modal.classList.remove('flex');
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function slideLightboxNext() {
+            const gallery = projectGallery[lightboxProjectKey];
+            if (gallery.length <= 1) return;
+            lightboxSlideIndex = (lightboxSlideIndex + 1) % gallery.length;
+            
+            const img = document.getElementById('lightbox-img');
+            const caption = document.getElementById('lightbox-caption');
+            if (img && caption) {
+                img.src = gallery[lightboxSlideIndex].src;
+                caption.textContent = gallery[lightboxSlideIndex].title;
+                toggleProjectSlider(lightboxProjectKey, lightboxSlideIndex);
+            }
+        }
+
+        function slideLightboxPrev() {
+            const gallery = projectGallery[lightboxProjectKey];
+            if (gallery.length <= 1) return;
+            lightboxSlideIndex = (lightboxSlideIndex - 1 + gallery.length) % gallery.length;
+            
+            const img = document.getElementById('lightbox-img');
+            const caption = document.getElementById('lightbox-caption');
+            if (img && caption) {
+                img.src = gallery[lightboxSlideIndex].src;
+                caption.textContent = gallery[lightboxSlideIndex].title;
+                toggleProjectSlider(lightboxProjectKey, lightboxSlideIndex);
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeLightbox();
+            }
+        });
+
+
+        // ThreeJS Background animation setup
+        (function initThreeBackground() {
+            const container = document.getElementById('three-canvas-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0x00677d, 2.5);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+            
+            const pointLight2 = new THREE.PointLight(0x004a87, 2);
+            pointLight2.position.set(-5, -5, 5);
+            scene.add(pointLight2);
+
+            const group = new THREE.Group();
+            scene.add(group);
+
+            const materialPrimary = new THREE.MeshPhongMaterial({
+                color: 0x004a87,
+                shininess: 90,
+                transparent: true,
+                opacity: 0.25
+            });
+            const materialSecondary = new THREE.MeshPhongMaterial({
+                color: 0x00677d,
+                shininess: 90,
+                transparent: true,
+                opacity: 0.25
+            });
+
+            for (let i = 0; i < 24; i++) {
+                const isBox = Math.random() > 0.5;
+                const geometry = isBox
+                    ? new THREE.BoxGeometry(0.4, 0.4, 0.4)
+                    : new THREE.SphereGeometry(0.24, 16, 16);
+
+                const material = Math.random() > 0.5 ? materialPrimary : materialSecondary;
+                const mesh = new THREE.Mesh(geometry, material);
+                
+                mesh.position.set(
+                    (Math.random() - 0.5) * 12,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8
+                );
+                
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+                mesh.userData.velocity = {
+                    x: (Math.random() - 0.5) * 0.004,
+                    y: (Math.random() - 0.5) * 0.004,
+                    z: (Math.random() - 0.5) * 0.004
+                };
+                group.add(mesh);
+            }
+
+            camera.position.z = 6;
+
+            let scrollY = window.scrollY;
+            window.addEventListener('scroll', () => {
+                scrollY = window.scrollY;
+            });
+
+            let mouseX = 0;
+            let mouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 0.4;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                group.rotation.y = scrollY * 0.0008 + mouseX;
+                group.rotation.x = scrollY * 0.0004 + mouseY;
+
+                group.children.forEach((child) => {
+                    child.position.x += child.userData.velocity.x;
+                    child.position.y += child.userData.velocity.y;
+                    child.position.z += child.userData.velocity.z;
+
+                    if (Math.abs(child.position.x) > 8) child.userData.velocity.x *= -1;
+                    if (Math.abs(child.position.y) > 6) child.userData.velocity.y *= -1;
+                    if (Math.abs(child.position.z) > 6) child.userData.velocity.z *= -1;
+
+                    child.rotation.x += 0.004;
+                    child.rotation.y += 0.004;
+                });
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('resize', () => {
+                const newWidth = window.innerWidth;
+                const newHeight = window.innerHeight;
+                camera.aspect = newWidth / newHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(newWidth, newHeight);
+            });
+
+            animate();
+        })();
+
+        // Scroll Reveal System
+        (function initScrollAnimations() {
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const sections = document.querySelectorAll('.scroll-section');
+            const items = document.querySelectorAll('.scroll-item');
+
+            if (prefersReducedMotion) {
+                sections.forEach((section) => section.classList.add('is-active'));
+                items.forEach((item) => item.classList.add('scroll-show'));
+                return;
+            }
+
+            items.forEach((item) => {
+                const delay = Number(item.dataset.delay || 0) * 120;
+                item.style.transitionDelay = `${delay}ms`;
+            });
+
+            function activateSection(section) {
+                if (section.classList.contains('is-active')) return;
+                section.classList.add('is-active');
+                section.querySelectorAll('.scroll-item').forEach((item) => {
+                    item.classList.add('scroll-show');
+                });
+            }
+
+            const homeSection = document.getElementById('home');
+            if (homeSection) {
+                setTimeout(() => activateSection(homeSection), 150);
+            }
+
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            activateSection(entry.target);
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                },
+                {
+                    threshold: 0.15,
+                    rootMargin: '0px 0px -40px 0px'
+                }
+            );
+
+            sections.forEach((section) => {
+                if (section.id !== 'home') {
+                    observer.observe(section);
+                }
+            });
+        })();
+
+        // Active Navigation Highlighting
+        const navSections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('header nav a[href^="#"]');
+        const menuToggle = document.getElementById('menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const contactForm = document.getElementById('contact-form');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const scrollY = window.scrollY;
+
+            navSections.forEach((section) => {
+                const sectionTop = section.offsetTop;
+                if (scrollY >= sectionTop - 180) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach((link) => {
+                link.classList.remove('text-primary');
+                link.classList.add('text-on-surface-variant');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.remove('text-on-surface-variant');
+                    link.classList.add('text-primary');
+                }
+            });
+        });
+
+        // Mobile Menu Toggle
+        if (menuToggle && mobileMenu) {
+            menuToggle.addEventListener('click', () => {
+                const isOpen = !mobileMenu.classList.contains('hidden');
+                mobileMenu.classList.toggle('hidden');
+                menuToggle.querySelector('span').textContent = isOpen ? 'menu' : 'close';
+                menuToggle.setAttribute('aria-expanded', String(!isOpen));
+            });
+
+            mobileMenu.querySelectorAll('a').forEach((link) => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                    menuToggle.querySelector('span').textContent = 'menu';
+                    menuToggle.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+
+        // Contact Form Handling
+        if (contactForm) {
+            contactForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const message = document.getElementById('message').value;
+                
+                alert(`Thank you, ${name}! Your message has been sent successfully. I will get back to you at ${email} as soon as possible.`);
+                contactForm.reset();
+            });
+        }
+    </script>
+</body>
+</html>
