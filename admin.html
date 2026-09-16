@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Admin Portal - Kelola Portofolio | Muhammad Rafli</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <!-- Supabase JS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Supabase Client Helper -->
+    <script src="supabase-client.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#004a87",
+                        secondary: "#00677d",
+                        accent: "#00a3c4",
+                        background: "#f8fafc",
+                        surface: "#ffffff"
+                    },
+                    fontFamily: {
+                        headline: ["Hanken Grotesk", "sans-serif"],
+                        body: ["Inter", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, h4 { font-family: 'Hanken Grotesk', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-background text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Supabase Not Configured Warning Banner -->
+    <div id="unconfigured-banner" class="hidden bg-amber-500 text-slate-950 px-4 py-3 shadow-md">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-sm font-medium">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-xl">warning</span>
+                <span><strong>Perhatian:</strong> Kredensial Supabase belum diatur di file <code class="bg-amber-600/30 px-1.5 py-0.5 rounded font-mono">supabase-client.js</code>.</span>
+            </div>
+            <a href="#setup-guide-modal" onclick="openSetupGuide()" class="underline font-bold hover:text-white transition">Lihat Panduan Setup (Mudah) &rarr;</a>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- SECTION 1: LOGIN VIEW (Tampil jika belum login) -->
+    <!-- ========================================================================= -->
+    <div id="login-section" class="flex-1 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 space-y-6">
+            
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+                    <span class="material-symbols-outlined text-3xl">admin_panel_settings</span>
+                </div>
+                <h1 class="text-2xl font-bold text-primary">Login Khusus Pemilik</h1>
+                <p class="text-xs text-slate-500">Silakan masuk dengan akun admin Supabase Anda untuk mengunggah dan mengelola portofolio.</p>
+            </div>
+
+            <div id="login-alert" class="hidden p-3 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200 flex items-center gap-2">
+                <span class="material-symbols-outlined text-base">error</span>
+                <span id="login-alert-text">Email atau password salah!</span>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Email Pemilik</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">mail</span>
+                        <input type="email" id="login-email" value="muhraf7767@gmail.com" required placeholder="muhraf7767@gmail.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition"/>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">lock</span>
+                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition"/>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-login-submit" class="w-full py-2.5 px-4 bg-primary hover:bg-primary/90 text-white font-semibold text-sm rounded-lg shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                    <span id="btn-login-text">Masuk ke Dashboard</span>
+                    <span id="btn-login-spinner" class="hidden material-symbols-outlined animate-spin text-base">progress_activity</span>
+                </button>
+            </form>
+
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <a href="index.html" class="flex items-center gap-1 hover:text-primary transition font-medium">
+                    <span class="material-symbols-outlined text-sm">arrow_back</span>
+                    <span>Kembali ke Website</span>
+                </a>
+                <button onclick="openSetupGuide()" class="hover:text-primary transition underline">Petunjuk Setup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- SECTION 2: ADMIN DASHBOARD (Tampil setelah login) -->
+    <!-- ========================================================================= -->
+    <div id="dashboard-section" class="hidden flex-1 flex flex-col">
+        
+        <!-- Header Dashboard -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-primary text-white rounded-lg flex items-center justify-center font-bold">
+                        <span class="material-symbols-outlined text-lg">layers</span>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800 leading-tight">Admin Portofolio</h2>
+                        <p class="text-[11px] text-slate-500 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                            <span id="admin-user-email">admin@portofolio.com</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <a href="index.html" target="_blank" class="px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg flex items-center gap-1.5 transition">
+                        <span class="material-symbols-outlined text-sm">open_in_new</span>
+                        <span>Lihat Website</span>
+                    </a>
+                    <button onclick="handleLogout()" class="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg flex items-center gap-1.5 transition">
+                        <span class="material-symbols-outlined text-sm">logout</span>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 flex-1 space-y-10">
+            
+            <!-- Alert Status / Message -->
+            <div id="status-toast" class="hidden p-4 rounded-xl text-sm font-medium flex items-center justify-between gap-3 shadow-md transition-all">
+                <div class="flex items-center gap-2">
+                    <span id="status-toast-icon" class="material-symbols-outlined text-xl">check_circle</span>
+                    <span id="status-toast-msg">Operasi berhasil dilakukan!</span>
+                </div>
+                <button onclick="hideToast()" class="text-slate-400 hover:text-slate-600">
+                    <span class="material-symbols-outlined text-base">close</span>
+                </button>
+            </div>
+
+            <!-- Form Card: Upload Portofolio Baru -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-gradient-to-r from-primary to-secondary px-6 py-4 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-2xl">add_circle</span>
+                        <div>
+                            <h3 class="font-bold text-lg">Tambah Portofolio Baru</h3>
+                            <p class="text-xs text-white/80">Unggah karya atau studi kasus baru langsung ke halaman website utama</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="portfolio-form" onsubmit="handleCreateProject(event)" class="p-6 md:p-8 space-y-6">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Judul Proyek -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                Judul Proyek <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="project-title" required placeholder="Contoh: Smart Finance - Student Expense Tracker" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition"/>
+                        </div>
+
+                        <!-- Kategori Proyek -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                                Kategori Utama <span class="text-red-500">*</span>
+                            </label>
+                            <select id="project-category" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition">
+                                <option value="UI/UX Design">UI/UX Design</option>
+                                <option value="Web Development">Web Development</option>
+                                <option value="Mobile App Development">Mobile App Development</option>
+                                <option value="Fullstack Project">Fullstack Project</option>
+                                <option value="Desktop Application">Desktop Application</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Tags / Teknologi -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Tags / Teknologi (Pisahkan dengan koma)
+                        </label>
+                        <input type="text" id="project-tags" placeholder="Contoh: Figma, Tailwind CSS, Vue.js, Laravel" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition"/>
+                    </div>
+
+                    <!-- Deskripsi Proyek -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Deskripsi Singkat Proyek <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="project-desc" rows="3" required placeholder="Jelaskan gambaran umum proyek, masalah yang diselesaikan, dan solusi yang Anda buat..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Fitur Utama / Highlights -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                Poin Keunggulan / Fitur Utama (Opsional)
+                            </label>
+                            <button type="button" onclick="addFeatureField()" class="text-xs font-bold text-secondary hover:text-primary flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm">add</span> Tambah Fitur
+                            </button>
+                        </div>
+                        <div id="features-container" class="space-y-3">
+                            <div class="feature-row flex flex-col sm:flex-row gap-3 items-start bg-slate-50 p-3 rounded-lg border border-slate-200">
+                                <input type="text" placeholder="Judul Fitur (cth: Analitik Realtime)" class="feature-title w-full sm:w-1/3 px-3 py-2 bg-white border border-slate-300 rounded text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                                <input type="text" placeholder="Keterangan singkat fitur tersebut..." class="feature-desc w-full sm:flex-1 px-3 py-2 bg-white border border-slate-300 rounded text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                                <button type="button" onclick="removeFeatureField(this)" class="text-slate-400 hover:text-red-500 p-1 self-center">
+                                    <span class="material-symbols-outlined text-base">delete</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Link Terkait (Figma, GitHub, Demo) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm text-purple-600">draw</span> Link Figma Prototype
+                            </label>
+                            <input type="url" id="link-figma" placeholder="https://figma.com/file/..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm text-slate-800">code</span> Link GitHub Repository
+                            </label>
+                            <input type="url" id="link-github" placeholder="https://github.com/username/repo" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-sm text-emerald-600">language</span> Link Live Website / Demo
+                            </label>
+                            <input type="url" id="link-demo" placeholder="https://project-demo.com" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                        </div>
+                    </div>
+
+                    <!-- Upload Gambar Mockup -->
+                    <div class="pt-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Upload Foto Mockup Proyek (Bisa lebih dari 1 foto) <span class="text-red-500">*</span>
+                        </label>
+                        <div class="border-2 border-dashed border-slate-300 hover:border-primary rounded-xl p-6 text-center bg-slate-50/50 cursor-pointer transition relative" onclick="document.getElementById('project-files').click()">
+                            <input type="file" id="project-files" multiple accept="image/png, image/jpeg, image/webp" class="hidden" onchange="handleFileSelect(event)" required/>
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <div class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-2xl">cloud_upload</span>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-700">Klik untuk memilih gambar atau seret file ke sini</p>
+                                <p class="text-xs text-slate-400">Format: PNG, JPG, WebP (Maksimal 5MB per file)</p>
+                            </div>
+                        </div>
+
+                        <!-- Image Preview Grid -->
+                        <div id="image-previews" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4 hidden"></div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-4 border-t border-slate-200 flex justify-end">
+                        <button type="submit" id="btn-submit-project" class="px-6 py-3 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-xl transition flex items-center gap-2">
+                            <span id="btn-submit-icon" class="material-symbols-outlined text-lg">publish</span>
+                            <span id="btn-submit-text">Unggah & Terbitkan Portofolio</span>
+                            <span id="btn-submit-spinner" class="hidden material-symbols-outlined animate-spin text-base">progress_activity</span>
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- List Section: Kelola Portofolio Tersimpan -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">Daftar Portofolio Di Database</h3>
+                        <p class="text-xs text-slate-500">Proyek-proyek yang saat ini terbit di website Anda</p>
+                    </div>
+                    <button onclick="loadSavedProjects()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
+                        <span class="material-symbols-outlined text-sm">refresh</span>
+                        <span>Segarkan</span>
+                    </button>
+                </div>
+
+                <!-- Projects Table / Grid Container -->
+                <div id="saved-projects-container" class="space-y-3">
+                    <div class="text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-400">
+                        <span class="material-symbols-outlined text-3xl animate-spin mb-2">progress_activity</span>
+                        <p class="text-sm font-medium">Memuat data portofolio...</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: SETUP PANDUAN SUPABASE -->
+    <!-- ========================================================================= -->
+    <div id="setup-modal" class="fixed inset-0 bg-slate-950/70 z-50 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 md:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-4">
+                <div class="flex items-center gap-2.5 text-primary">
+                    <span class="material-symbols-outlined text-2xl">help</span>
+                    <h3 class="text-lg font-bold">Panduan Menyiapkan Akun Supabase (Gratis)</h3>
+                </div>
+                <button onclick="closeSetupGuide()" class="text-slate-400 hover:text-slate-600">
+                    <span class="material-symbols-outlined text-2xl">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shrink-0">1</span>
+                    <div>
+                        <strong class="text-slate-900">Buka Supabase & Buat Proyek Baru:</strong>
+                        <p>Kunjungi <a href="https://supabase.com" target="_blank" class="text-primary font-bold underline">supabase.com</a>, daftar/login (bisa pakai akun GitHub Anda), lalu klik <strong>"New Project"</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shrink-0">2</span>
+                    <div>
+                        <strong class="text-slate-900">Jalankan Skrip SQL:</strong>
+                        <p>Di dashboard Supabase, buka menu <strong>SQL Editor</strong> &rarr; <strong>New query</strong> &rarr; Salin dan tempel seluruh isi file <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold text-slate-800">schema.sql</code> yang sudah kami buatkan &rarr; Klik <strong>Run</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shrink-0">3</span>
+                    <div>
+                        <strong class="text-slate-900">Buat Akun Login Pemilik:</strong>
+                        <p>Buka menu <strong>Authentication</strong> &rarr; <strong>Users</strong> &rarr; Klik <strong>"Add user"</strong> &rarr; <strong>"Create user"</strong>. Masukkan email dan password yang ingin Anda gunakan untuk login ke halaman ini.</p>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <span class="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center text-xs shrink-0">4</span>
+                    <div>
+                        <strong class="text-slate-900">Salin Kredensial API:</strong>
+                        <p>Buka menu <strong>Project Settings</strong> &rarr; <strong>API</strong>. Salin <strong>Project URL</strong> dan <strong>anon/public Key</strong>, lalu tempelkan ke dalam file <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold text-slate-800">supabase-client.js</code>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t flex justify-end">
+                <button onclick="closeSetupGuide()" class="px-5 py-2.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition">
+                    Saya Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- LOGIC JAVASCRIPT -->
+    <!-- ========================================================================= -->
+    <script>
+        let selectedFiles = [];
+
+        // Check initialization on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!PortfolioDB.isConfigured()) {
+                document.getElementById('unconfigured-banner').classList.remove('hidden');
+            }
+
+            // Check if already logged in
+            const user = await PortfolioDB.getCurrentUser();
+            if (user) {
+                showDashboard(user);
+            } else {
+                showLogin();
+            }
+        });
+
+        function showLogin() {
+            document.getElementById('login-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+        }
+
+        function showDashboard(user) {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('admin-user-email').textContent = user.email || 'Admin';
+            loadSavedProjects();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('login-alert');
+            const alertText = document.getElementById('login-alert-text');
+            alertBox.classList.add('hidden');
+
+            if (!PortfolioDB.isConfigured()) {
+                alertText.textContent = "Kredensial Supabase belum diisi di supabase-client.js!";
+                alertBox.classList.remove('hidden');
+                return;
+            }
+
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const btnText = document.getElementById('btn-login-text');
+            const btnSpinner = document.getElementById('btn-login-spinner');
+
+            btnText.textContent = "Memverifikasi...";
+            btnSpinner.classList.remove('hidden');
+
+            try {
+                const { user } = await PortfolioDB.loginAdmin(email, password);
+                showDashboard(user);
+                showToast("Berhasil login sebagai admin!", "success");
+            } catch (err) {
+                alertText.textContent = err.message || "Gagal login. Periksa email & password Anda.";
+                alertBox.classList.remove('hidden');
+            } finally {
+                btnText.textContent = "Masuk ke Dashboard";
+                btnSpinner.classList.add('hidden');
+            }
+        }
+
+        async function handleLogout() {
+            await PortfolioDB.logoutAdmin();
+            showLogin();
+            showToast("Anda telah keluar dari sesi admin.", "info");
+        }
+
+        // Handle File Selection & Previews
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            selectedFiles = files;
+            renderImagePreviews();
+        }
+
+        function renderImagePreviews() {
+            const container = document.getElementById('image-previews');
+            container.innerHTML = '';
+
+            if (selectedFiles.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            selectedFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const div = document.createElement('div');
+                    div.className = "relative rounded-lg overflow-hidden border border-slate-200 bg-white p-1 group shadow-sm";
+                    div.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview ${index + 1}" class="w-full h-24 object-cover rounded"/>
+                        <p class="text-[10px] text-slate-600 truncate mt-1 px-1 font-medium">${file.name}</p>
+                        <button type="button" onclick="removeSelectedFile(${index})" class="absolute top-2 right-2 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-90 hover:opacity-100 shadow transition">
+                            ✕
+                        </button>
+                    `;
+                    container.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeSelectedFile(index) {
+            selectedFiles.splice(index, 1);
+            renderImagePreviews();
+        }
+
+        // Add/Remove Features Fields
+        function addFeatureField() {
+            const container = document.getElementById('features-container');
+            const row = document.createElement('div');
+            row.className = "feature-row flex flex-col sm:flex-row gap-3 items-start bg-slate-50 p-3 rounded-lg border border-slate-200";
+            row.innerHTML = `
+                <input type="text" placeholder="Judul Fitur..." class="feature-title w-full sm:w-1/3 px-3 py-2 bg-white border border-slate-300 rounded text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                <input type="text" placeholder="Keterangan singkat..." class="feature-desc w-full sm:flex-1 px-3 py-2 bg-white border border-slate-300 rounded text-xs outline-none focus:ring-1 focus:ring-primary"/>
+                <button type="button" onclick="removeFeatureField(this)" class="text-slate-400 hover:text-red-500 p-1 self-center">
+                    <span class="material-symbols-outlined text-base">delete</span>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeFeatureField(btn) {
+            btn.closest('.feature-row').remove();
+        }
+
+        // Handle Create Project
+        async function handleCreateProject(e) {
+            e.preventDefault();
+
+            if (selectedFiles.length === 0) {
+                alert("Silakan pilih minimal 1 foto mockup proyek!");
+                return;
+            }
+
+            const btnSubmit = document.getElementById('btn-submit-project');
+            const btnText = document.getElementById('btn-submit-text');
+            const btnSpinner = document.getElementById('btn-submit-spinner');
+            const btnIcon = document.getElementById('btn-submit-icon');
+
+            btnSubmit.disabled = true;
+            btnText.textContent = "Mengunggah Gambar & Data...";
+            btnSpinner.classList.remove('hidden');
+            btnIcon.classList.add('hidden');
+
+            try {
+                // 1. Upload semua file gambar ke Supabase Storage
+                const uploadedImages = [];
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    btnText.textContent = `Mengunggah Foto ${i + 1}/${selectedFiles.length}...`;
+                    const publicUrl = await PortfolioDB.uploadProjectImage(file);
+                    uploadedImages.push({
+                        src: publicUrl,
+                        title: file.name.replace(/\.[^/.]+$/, "")
+                    });
+                }
+
+                // 2. Kumpulkan Poin Fitur
+                const featureRows = document.querySelectorAll('.feature-row');
+                const features = [];
+                featureRows.forEach(row => {
+                    const title = row.querySelector('.feature-title').value.trim();
+                    const desc = row.querySelector('.feature-desc').value.trim();
+                    if (title || desc) {
+                        features.push({ title, desc });
+                    }
+                });
+
+                // 3. Kumpulkan Tags
+                const tagsRaw = document.getElementById('project-tags').value;
+                const tags = tagsRaw.split(',').map(t => t.trim()).filter(t => t.length > 0);
+
+                // 4. Buat Object Data Proyek
+                const projectData = {
+                    title: document.getElementById('project-title').value.trim(),
+                    category: document.getElementById('project-category').value,
+                    description: document.getElementById('project-desc').value.trim(),
+                    tags: tags,
+                    features: features,
+                    images: uploadedImages,
+                    figma_url: document.getElementById('link-figma').value.trim(),
+                    github_url: document.getElementById('link-github').value.trim(),
+                    demo_url: document.getElementById('link-demo').value.trim()
+                };
+
+                // 5. Simpan ke database Supabase
+                await PortfolioDB.createProject(projectData);
+
+                showToast("Portofolio berhasil diunggah dan terbit di website!", "success");
+
+                // Reset Form
+                document.getElementById('portfolio-form').reset();
+                selectedFiles = [];
+                renderImagePreviews();
+
+                // Segarkan list proyek
+                loadSavedProjects();
+
+            } catch (err) {
+                console.error("Gagal menyimpan portofolio:", err);
+                showToast("Gagal menyimpan: " + err.message, "error");
+            } finally {
+                btnSubmit.disabled = false;
+                btnText.textContent = "Unggah & Terbitkan Portofolio";
+                btnSpinner.classList.add('hidden');
+                btnIcon.classList.remove('hidden');
+            }
+        }
+
+        // Load and Display Saved Projects
+        async function loadSavedProjects() {
+            const container = document.getElementById('saved-projects-container');
+            container.innerHTML = `
+                <div class="text-center py-10 bg-white rounded-2xl border border-slate-200 text-slate-400">
+                    <span class="material-symbols-outlined text-3xl animate-spin mb-2">progress_activity</span>
+                    <p class="text-sm font-medium">Memuat data portofolio...</p>
+                </div>
+            `;
+
+            try {
+                const projects = await PortfolioDB.fetchProjects();
+
+                if (!projects || projects.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300 p-8">
+                            <span class="material-symbols-outlined text-4xl text-slate-300 mb-2">folder_off</span>
+                            <p class="text-sm font-bold text-slate-700">Belum ada portofolio yang diunggah ke database</p>
+                            <p class="text-xs text-slate-400 mt-1">Isi formulir di atas untuk menambahkan karya pertama Anda!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = '';
+                projects.forEach((proj) => {
+                    const firstImg = proj.images && proj.images.length > 0 ? proj.images[0].src : '';
+                    const tagsHtml = (proj.tags || []).map(t => 
+                        `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-mono">${t}</span>`
+                    ).join(' ');
+
+                    const card = document.createElement('div');
+                    card.className = "bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-primary/40 transition";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-4 min-w-0">
+                            ${firstImg ? `
+                                <img src="${firstImg}" alt="${proj.title}" class="w-16 h-16 object-cover rounded-lg border border-slate-200 shrink-0"/>
+                            ` : `
+                                <div class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400 shrink-0">
+                                    <span class="material-symbols-outlined text-2xl">image</span>
+                                </div>
+                            `}
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-secondary">${proj.category}</span>
+                                <h4 class="text-sm font-bold text-slate-800 truncate">${proj.title}</h4>
+                                <div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 self-end md:self-center shrink-0">
+                            <button onclick="handleDeleteProject('${proj.id}', '${proj.title}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg flex items-center gap-1 transition">
+                                <span class="material-symbols-outlined text-sm">delete</span>
+                                <span>Hapus</span>
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+            } catch (err) {
+                container.innerHTML = `
+                    <div class="p-4 bg-red-50 text-red-700 text-xs rounded-xl border border-red-200">
+                        Gagal memuat portofolio: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Handle Delete Project
+        async function handleDeleteProject(id, title) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus portofolio "${title}"? Tindakan ini tidak dapat dibatalkan.`)) {
+                return;
+            }
+
+            try {
+                await PortfolioDB.deleteProject(id);
+                showToast(`Portofolio "${title}" berhasil dihapus.`, "success");
+                loadSavedProjects();
+            } catch (err) {
+                showToast("Gagal menghapus: " + err.message, "error");
+            }
+        }
+
+        // Toast Helper
+        function showToast(msg, type = "success") {
+            const toast = document.getElementById('status-toast');
+            const msgEl = document.getElementById('status-toast-msg');
+            const iconEl = document.getElementById('status-toast-icon');
+
+            msgEl.textContent = msg;
+            toast.className = "p-4 rounded-xl text-sm font-medium flex items-center justify-between gap-3 shadow-md transition-all ";
+
+            if (type === "success") {
+                toast.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+                iconEl.textContent = 'check_circle';
+            } else if (type === "error") {
+                toast.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-200');
+                iconEl.textContent = 'error';
+            } else {
+                toast.classList.add('bg-blue-50', 'text-blue-800', 'border', 'border-blue-200');
+                iconEl.textContent = 'info';
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => { hideToast(); }, 5000);
+        }
+
+        function hideToast() {
+            document.getElementById('status-toast').classList.add('hidden');
+        }
+
+        // Setup Guide Modal
+        function openSetupGuide() {
+            document.getElementById('setup-modal').classList.remove('hidden');
+            document.getElementById('setup-modal').classList.add('flex');
+        }
+
+        function closeSetupGuide() {
+            document.getElementById('setup-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.remove('flex');
+        }
+    </script>
+</body>
+</html>

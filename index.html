@@ -8,6 +8,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.161.0/three.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <!-- Supabase CDN & Helper -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -329,6 +332,11 @@
                 </div>
 
                 <div class="space-y-16 max-w-5xl mx-auto">
+                    <!-- Container Portofolio Dinamis dari Supabase -->
+                    <div id="dynamic-projects-list" class="space-y-16"></div>
+
+                    <!-- Container Portofolio Bawaan / Fallback -->
+                    <div id="static-projects-list" class="space-y-16">
                     <!-- Project 1: Smart Finance -->
                     <div class="scroll-item scroll-hidden scroll-pop grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden" data-delay="1">
                         <!-- Project Showcase Images Slider -->
@@ -705,6 +713,7 @@
                             </div>
                         </div>
                     </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -955,8 +964,12 @@
                 
                 <div class="h-px w-20 bg-outline-variant/50"></div>
                 
-                <p class="text-xs text-on-surface-variant/70 font-mono">
-                    &copy; 2026 Muhammad Rafli. Crafted with precision &amp; Three.js.
+                <p class="text-xs text-on-surface-variant/70 font-mono flex flex-wrap items-center justify-center gap-2">
+                    <span>&copy; 2026 Muhammad Rafli. Crafted with precision &amp; Three.js.</span>
+                    <span>&bull;</span>
+                    <a href="admin.html" class="text-primary/70 hover:text-primary hover:underline inline-flex items-center gap-1 font-medium transition">
+                        <span class="material-symbols-outlined text-xs">admin_panel_settings</span> Admin Portal
+                    </a>
                 </p>
             </div>
         </footer>
@@ -990,7 +1003,7 @@
     <!-- JavaScript block -->
     <script>
         // Image Carousel Slider state & project galleries configuration
-        const projectGallery = {
+        let projectGallery = {
             'smart-finance': [
                 {
                     src: 'assets/smart-finance-dashboard.png',
@@ -1426,6 +1439,187 @@
                 contactForm.reset();
             });
         }
+
+        // =========================================================================
+        // Dynamic Projects Loader from Supabase
+        // =========================================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return String(text).replace(/[&<>"']/g, (m) => map[m]);
+        }
+
+        function renderDynamicProjectCard(proj, projectKey, images) {
+            const card = document.createElement('div');
+            card.className = "scroll-item scroll-pop scroll-show grid grid-cols-1 lg:grid-cols-12 glass-card rounded-2xl shadow-xl border border-outline-variant/40 overflow-hidden";
+            card.dataset.delay = "1";
+
+            const hasMultipleImages = images.length > 1;
+            const initialImg = images[0] ? images[0].src : '';
+            const initialTitle = images[0] ? images[0].title : proj.title;
+
+            // Dots HTML
+            let dotsHtml = '';
+            if (hasMultipleImages) {
+                dotsHtml = images.map((_, idx) => `
+                    <button onclick="toggleProjectSlider('${projectKey}', ${idx})" class="${projectKey}-dot w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-white' : 'bg-white/40 hover:bg-white'} transition-all" aria-label="Slide ${idx + 1}"></button>
+                `).join('');
+            }
+
+            // Next/Prev Arrows
+            const arrowsHtml = hasMultipleImages ? `
+                <button onclick="slideProjectNext('${projectKey}')" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Next image">
+                    <span class="material-symbols-outlined text-xl">chevron_right</span>
+                </button>
+                <button onclick="slideProjectPrev('${projectKey}')" class="absolute left-3 top-1/2 transform -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm z-20 border border-white/10 transition-all" aria-label="Previous image">
+                    <span class="material-symbols-outlined text-xl">chevron_left</span>
+                </button>
+            ` : '';
+
+            // Tags HTML
+            const tagsHtml = (proj.tags || []).map(tag => `
+                <span class="px-3 py-1 rounded-full bg-[#00677d]/10 text-[#00677d] text-xs font-bold font-mono">${escapeHtml(tag)}</span>
+            `).join(' ');
+
+            // Features HTML
+            let featuresHtml = '';
+            if (proj.features && Array.isArray(proj.features) && proj.features.length > 0) {
+                featuresHtml = `
+                    <div class="space-y-3 pt-2">
+                        ${proj.features.map(feat => `
+                            <div class="flex items-start gap-3">
+                                <span class="material-symbols-outlined text-secondary mt-0.5 text-lg">check_circle</span>
+                                <div>
+                                    <h4 class="text-sm font-bold text-primary">${escapeHtml(feat.title || '')}</h4>
+                                    <p class="text-xs text-on-surface-variant">${escapeHtml(feat.desc || '')}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // Action Buttons HTML
+            let buttonsHtml = '';
+            if (proj.figma_url) {
+                buttonsHtml += `
+                    <a href="${escapeHtml(proj.figma_url)}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#5048E5] hover:bg-[#4338ca] text-white px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg">
+                        <span class="material-symbols-outlined text-base">draw</span>
+                        Figma Prototype
+                    </a>
+                `;
+            }
+            if (proj.github_url) {
+                buttonsHtml += `
+                    <a href="${escapeHtml(proj.github_url)}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg">
+                        <span class="material-symbols-outlined text-base">code</span>
+                        View GitHub
+                    </a>
+                `;
+            }
+            if (proj.demo_url) {
+                buttonsHtml += `
+                    <a href="${escapeHtml(proj.demo_url)}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg">
+                        <span class="material-symbols-outlined text-base">language</span>
+                        Live Demo
+                    </a>
+                `;
+            }
+
+            // Zoom Showcase Button
+            buttonsHtml += `
+                <button onclick="openLightbox('${projectKey}', activeSlides['${projectKey}'] || 0)" class="flex-1 border border-primary/30 text-primary hover:bg-primary/5 px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center justify-center gap-2 transition-all">
+                    <span class="material-symbols-outlined text-base">zoom_in</span>
+                    Zoom Showcase
+                </button>
+            `;
+
+            card.innerHTML = `
+                <!-- Project Showcase Images Slider -->
+                <div class="lg:col-span-6 relative bg-slate-900 flex flex-col justify-between overflow-hidden group min-h-[300px] lg:min-h-[420px]">
+                    <div class="absolute inset-0 w-full h-full transition-all duration-500 flex items-center justify-center p-4">
+                        <img id="${projectKey}-img" alt="${escapeHtml(proj.title)}" class="w-full h-full object-contain rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-all duration-300" src="${escapeHtml(initialImg)}" onclick="openLightbox('${projectKey}', activeSlides['${projectKey}'] || 0)"/>
+                    </div>
+                    
+                    <div class="absolute bottom-0 left-0 w-full bg-slate-950/80 backdrop-blur-sm px-4 py-3 flex justify-between items-center z-20">
+                        <p id="${projectKey}-title" class="text-white text-xs font-semibold truncate pr-2">${escapeHtml(initialTitle)}</p>
+                        <div class="flex gap-2 shrink-0">
+                            ${dotsHtml}
+                        </div>
+                    </div>
+                    
+                    ${arrowsHtml}
+                </div>
+
+                <!-- Project Information Details -->
+                <div class="lg:col-span-6 p-6 md:p-8 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold font-mono">${escapeHtml(proj.category)}</span>
+                            ${tagsHtml}
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-primary">${escapeHtml(proj.title)}</h3>
+                        <p class="text-sm text-on-surface-variant leading-relaxed">
+                            ${escapeHtml(proj.description)}
+                        </p>
+                        ${featuresHtml}
+                    </div>
+                    
+                    <div class="pt-4 border-t border-outline-variant/30 flex flex-wrap gap-3">
+                        ${buttonsHtml}
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        async function loadDynamicProjects() {
+            if (!window.PortfolioDB || !PortfolioDB.isConfigured()) return;
+
+            try {
+                const projects = await PortfolioDB.fetchProjects();
+                const staticContainer = document.getElementById('static-projects-list');
+                const container = document.getElementById('dynamic-projects-list');
+
+                if (projects && projects.length > 0) {
+                    if (staticContainer) staticContainer.classList.add('hidden');
+                    if (!container) return;
+                    container.innerHTML = '';
+
+                    projects.forEach((proj, idx) => {
+                        const projectKey = `db_proj_${proj.id || idx}`;
+                        const images = (proj.images && proj.images.length > 0) 
+                            ? proj.images 
+                            : [{ src: 'assets/profile.png', title: proj.title }];
+
+                        projectGallery[projectKey] = images;
+                        activeSlides[projectKey] = 0;
+
+                        const card = renderDynamicProjectCard(proj, projectKey, images);
+                        container.appendChild(card);
+                    });
+                } else if (projects && projects.length === 0) {
+                    // Jika seluruh proyek di database telah dihapus oleh admin
+                    if (staticContainer) staticContainer.classList.add('hidden');
+                    if (container) {
+                        container.innerHTML = `
+                            <div class="text-center py-16 glass-card rounded-2xl border border-dashed border-outline-variant/60 p-8">
+                                <span class="material-symbols-outlined text-4xl text-outline mb-2">folder_open</span>
+                                <h3 class="text-base font-bold text-primary">Belum ada portofolio yang diterbitkan</h3>
+                                <p class="text-xs text-on-surface-variant mt-1">Gunakan <a href="admin.html" class="underline text-secondary font-semibold">Admin Portal</a> untuk menambahkan karya Anda.</p>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.error("Gagal memuat proyek dari database:", err);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDynamicProjects();
+        });
     </script>
 </body>
 </html>
